@@ -8,7 +8,7 @@
 </head>
 <body>
   <header class="bar">
-    <a class="pill" href="index.html">my plants!</a>
+    <a class="pill" href="index.php">my plants!</a>
     <span class="pill"><span class="dot"></span>user</span>
   </header>
   <main>

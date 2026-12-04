@@ -3,21 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>edit a plant! · FloraDB</title>
+  <title>add a plant! · FloraDB</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="bar">
-    <a class="pill" href="index.html">my plants!</a>
+    <a class="pill" href="/index.php">my plants!</a>
     <span class="pill"><span class="dot"></span>user</span>
   </header>
   <main>
-    <h1>edit a plant!</h1>
+    <h1>add a plant!</h1>
     <div class="scene">
       <form class="stack">
-        <label>name:
-          <select name="plant"><option value="">select a plant…</option></select>
-        </label>
+        <label>name:<input type="text" name="name"></label>
         <label>species:
           <select name="species"><option value="">choose a species…</option></select>
         </label>
@@ -32,10 +30,10 @@
         <label>location acquired:<input type="text" name="location"></label>
         <label>how often should it be cut/watered (days):<input type="number" min="1" name="frequency"></label>
         <label>notes:<textarea name="notes"></textarea></label>
-        <div class="actions"><button type="button" class="primary">edit your plant!</button></div>
+        <div class="actions"><button type="button" class="primary">add your plant!</button></div>
       </form>
       <div class="frame">
-        <!-- <img src="images/pot-sprout.png" alt="Plant pot"> -->
+        <!-- <img src="images/pot-happy.png" alt="Plant pot"> -->
       </div>
     </div>
   </main>

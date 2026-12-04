@@ -8,7 +8,7 @@
 </head>
 <body>
   <header class="bar">
-    <a class="pill" href="index.html">my plants!</a>
+    <a class="pill" href="index.php">my plants!</a>
     <span class="pill"><span class="dot"></span>user</span>
   </header>
   <main>
@@ -46,7 +46,7 @@
           </thead>
           <tbody>
             <tr>
-              <td><a href="plant-info.html">name1</a></td>
+              <td><a href="plant-info.php">name1</a></td>
               <td>species1</td><td>type1</td><td>diff1</td><td>loc1</td><td>10</td>
             </tr>
           </tbody>

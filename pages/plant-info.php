@@ -8,7 +8,7 @@
 </head>
 <body>
   <header class="bar">
-    <a class="pill" href="index.html">my plants!</a>
+    <a class="pill" href="index.php">my plants!</a>
     <span class="pill"><span class="dot"></span>user</span>
   </header>
   <main>
@@ -27,8 +27,8 @@
         </section>
         <div class="actions">
           <button type="button" class="primary">water/cut</button>
-          <a class="btn primary" href="edit-plant.html">edit!</a>
-          <a class="btn primary" href="delete-plant.html">delete</a>
+          <a class="btn primary" href="edit-plant.php">edit!</a>
+          <a class="btn primary" href="delete-plant.php">delete</a>
         </div>
       </div>
       <div class="frame">
