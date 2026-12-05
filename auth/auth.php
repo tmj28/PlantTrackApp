@@ -33,10 +33,13 @@ if (empty($_SESSION["csrf_token"])) {
     $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
 }
 
-// Call this at the top of any POST handler
 function verify_csrf(): void {
     if (!hash_equals($_SESSION["csrf_token"], $_POST["csrf_token"] ?? "")) {
         http_response_code(403);
         exit("Invalid request.");
     }
+}
+
+function h($v): string {
+    return htmlspecialchars((string)$v, ENT_QUOTES, "UTF-8");
 }

@@ -1,8 +1,49 @@
 <?php
 require_once __DIR__ . "/../auth/auth.php";
 require_once __DIR__ . "/../config/db.php";
-?>
 
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    verify_csrf();
+    $plant_id = filter_var($_POST["plant_id"] ?? "", FILTER_VALIDATE_INT);
+
+    if ($plant_id) {
+        // Only proceed if the plant belongs to the logged-in user
+        $own = $pdo->prepare("SELECT 1 FROM plant WHERE plant_ID = ? AND user_ID = ?");
+        $own->execute([$plant_id, $user_id]);
+
+        if ($own->fetch()) {
+            $pdo->beginTransaction();
+            try {
+                foreach (["watering_reminder", "pruning_reminder", "both_reminder"] as $table) {
+                    $pdo->prepare(
+                        "DELETE FROM $table
+                         WHERE reminder_ID IN (SELECT reminder_ID FROM reminder WHERE plant_ID = ?)"
+                    )->execute([$plant_id]);
+                }
+                $pdo->prepare("DELETE FROM reminder WHERE plant_ID = ?")->execute([$plant_id]);
+                $pdo->prepare("DELETE FROM maintenance WHERE plant_ID = ?")->execute([$plant_id]);
+                $pdo->prepare("DELETE FROM plant WHERE plant_ID = ? AND user_ID = ?")->execute([$plant_id, $user_id]);
+                $pdo->commit();
+            } catch (PDOException $e) {
+                $pdo->rollBack();
+                error_log($e->getMessage());
+            }
+        }
+    }
+    header("Location: /pages/delete-plant.php");
+    exit;
+}
+
+$q = trim($_GET["q"] ?? "");
+$sql = "SELECT p.plant_ID, p.plant_name, p.type, p.location_acquired, ps.scientific_name
+        FROM plant AS p JOIN plant_species AS ps ON p.species_ID = ps.plant_species_id
+        WHERE p.user_ID = ?";
+$args = [$user_id];
+if ($q !== "") { $sql .= " AND p.plant_name LIKE ?"; $args[] = "%$q%"; }
+$stmt = $pdo->prepare($sql . " ORDER BY p.plant_name");
+$stmt->execute($args);
+$plants = $stmt->fetchAll();
+?>
 <!doctype html>
 <html lang="en">
 <head>
@@ -11,42 +52,46 @@ require_once __DIR__ . "/../config/db.php";
   <title>delete a plant! · FloraDB</title>
   <link rel="stylesheet" href="/assets/css/style.css">
   <style>
-    body{
-      background:#27392f url("/assets/background.png") center/cover fixed no-repeat;
-    }
-    /* table board. If your art does NOT include the pins, delete the next rule. */
+    body{ background:#27392f url("/assets/background.png") center/cover fixed no-repeat; }
     .note::before,.note::after{display:none}
-    .note{
-      background:url("/assets/search%20and%20notes.png") center/100% 100% no-repeat;
-      border:0;
-      padding:2.5rem 2rem 2rem;
-      image-rendering:pixelated;
-    }
+    .note{ background:url("/assets/search%20and%20notes.png") center/100% 100% no-repeat; border:0; padding:2.5rem 2rem 2rem; image-rendering:pixelated; }
   </style>
 </head>
 <body>
   <header class="bar">
     <a class="pill" href="/index.php">my plants!</a>
-    <span class="pill"><span class="dot"></span>user</span>
+    <span class="pill"><span class="dot"></span><?= h($username) ?></span>
   </header>
   <main>
     <h1>delete a plant!</h1>
-    <div class="toolbar">
-      <input type="search" placeholder="search" aria-label="search plants">
-    </div>
+    <form method="GET" class="toolbar">
+      <input type="search" name="q" placeholder="search" aria-label="search plants" value="<?= h($q) ?>">
+    </form>
     <section class="note">
       <div class="tablewrap">
         <table>
-          <thead>
-            <tr><th>name</th><th>species</th><th>type</th><th>difficulty</th><th>location</th><th>days</th></tr>
-          </thead>
+          <thead><tr><th>name</th><th>species</th><th>type</th><th>location</th><th></th></tr></thead>
           <tbody>
-            <tr><td>name1</td><td>species1</td><td>type1</td><td>diff1</td><td>loc1</td><td>10</td></tr>
+            <?php if (!$plants): ?><tr><td colspan="5">No plants found.</td></tr><?php endif; ?>
+            <?php foreach ($plants as $p): ?>
+            <tr>
+              <td><?= h($p["plant_name"]) ?></td>
+              <td><?= h($p["scientific_name"]) ?></td>
+              <td><?= h($p["type"]) ?></td>
+              <td><?= h($p["location_acquired"]) ?></td>
+              <td>
+                <form method="POST" onsubmit="return confirm('Delete <?= h(addslashes($p["plant_name"])) ?>? This can’t be undone.')">
+                  <input type="hidden" name="csrf_token" value="<?= h($_SESSION["csrf_token"]) ?>">
+                  <input type="hidden" name="plant_id" value="<?= (int)$p["plant_ID"] ?>">
+                  <button type="submit" class="danger">delete</button>
+                </form>
+              </td>
+            </tr>
+            <?php endforeach; ?>
           </tbody>
         </table>
       </div>
     </section>
-    <div class="actions"><button type="button" class="danger">delete</button></div>
   </main>
 </body>
 </html>

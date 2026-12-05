@@ -1,64 +1,94 @@
 <?php
 require_once __DIR__ . "/../auth/auth.php";
 require_once __DIR__ . "/../config/db.php";
-?>
 
+$plant_id = filter_var($_GET["id"] ?? $_POST["plant_id"] ?? "", FILTER_VALIDATE_INT);
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    verify_csrf();
+
+    // Only log care on a plant the logged-in user owns
+    $own = $pdo->prepare("SELECT 1 FROM plant WHERE plant_ID = ? AND user_ID = ?");
+    $own->execute([$plant_id, $user_id]);
+    if ($own->fetch()) {
+        $pdo->prepare("INSERT INTO maintenance (maintenance_date, plant_ID) VALUES (CURDATE(), ?)")
+            ->execute([$plant_id]);
+    }
+    header("Location: /pages/plant-info.php?id=" . (int)$plant_id);
+    exit;
+}
+
+$stmt = $pdo->prepare(
+    "SELECT p.plant_ID, p.plant_name, p.location_acquired, p.notes, p.frequency, p.type,
+            ps.scientific_name, ci.care_difficulty,
+            (SELECT MAX(m.maintenance_date) FROM maintenance m WHERE m.plant_ID = p.plant_ID) AS last_care,
+            DATEDIFF(DATE_ADD((SELECT MAX(m.maintenance_date) FROM maintenance m WHERE m.plant_ID = p.plant_ID),
+                              INTERVAL p.frequency DAY), CURDATE()) AS days_left
+     FROM plant AS p
+     JOIN plant_species AS ps ON p.species_ID = ps.plant_species_id
+     LEFT JOIN care_info AS ci ON ci.species_ID = ps.plant_species_id
+     WHERE p.plant_ID = ? AND p.user_ID = ?"
+);
+$stmt->execute([$plant_id, $user_id]);
+$plant = $stmt->fetch();
+
+if (!$plant) {
+    http_response_code(404);
+    exit("Plant not found.");
+}
+?>
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>[name] info! · FloraDB</title>
+  <title><?= h($plant["plant_name"]) ?> info! · FloraDB</title>
   <link rel="stylesheet" href="/assets/css/style.css">
   <style>
-    body{
-      background:#27392f url("/assets/background.png") center/cover fixed no-repeat;
-    }
-    /* info card. If your art does NOT include the pins, delete the next rule. */
+    body{ background:#27392f url("/assets/background.png") center/cover fixed no-repeat; }
     .note::before,.note::after{display:none}
-    .note{
-      background:url("/assets/plant%20info%20background.png") center/100% 100% no-repeat;
-      border:0;
-      padding:2.5rem 2rem 2rem;
-      image-rendering:pixelated;
-    }
-    /* plant display frame: reuses the tan frame art from the add page.
-       Change the file name here if the plant info page has its own frame art. */
-    .frame{
-      background:url("/assets/add%20a%20plant%20display%20background.png") center/100% 100% no-repeat;
-      border:0;
-      image-rendering:pixelated;
-    }
+    .note{ background:url("/assets/plant%20info%20background.png") center/100% 100% no-repeat; border:0; padding:2.5rem 2rem 2rem; image-rendering:pixelated; }
+    .frame{ background:url("/assets/add%20a%20plant%20display%20background.png") center/100% 100% no-repeat; border:0; image-rendering:pixelated; }
+    .actions form{ display:inline; }
   </style>
 </head>
 <body>
   <header class="bar">
     <a class="pill" href="/index.php">my plants!</a>
-    <span class="pill"><span class="dot"></span>user</span>
+    <span class="pill"><span class="dot"></span><?= h($username) ?></span>
   </header>
   <main>
-    <h1>[name] info!</h1>
+    <h1><?= h($plant["plant_name"]) ?> info!</h1>
     <div class="scene">
       <div>
         <section class="note">
           <dl>
-            <dt>name:</dt><dd>name1</dd>
-            <dt>species:</dt><dd>species1</dd>
-            <dt>type:</dt><dd>type1</dd>
-            <dt>care difficulty:</dt><dd>diff1</dd>
-            <dt>location acquired:</dt><dd>loc1</dd>
-            <dt>how often should it be cut/watered:</dt><dd>10</dd>
+            <dt>name:</dt><dd><?= h($plant["plant_name"]) ?></dd>
+            <dt>species:</dt><dd><?= h($plant["scientific_name"]) ?></dd>
+            <dt>type:</dt><dd><?= h($plant["type"]) ?></dd>
+            <dt>care difficulty:</dt><dd><?= h($plant["care_difficulty"] ?? "—") ?></dd>
+            <dt>location acquired:</dt><dd><?= h($plant["location_acquired"]) ?></dd>
+            <dt>how often should it be cut/watered:</dt><dd>every <?= (int)$plant["frequency"] ?> days</dd>
+            <dt>last cared for:</dt><dd><?= h($plant["last_care"] ?? "never") ?></dd>
+            <dt>days left:</dt><dd><?= $plant["days_left"] === null ? "—" : (int)$plant["days_left"] ?></dd>
+            <dt>notes:</dt><dd><?= nl2br(h($plant["notes"])) ?></dd>
           </dl>
         </section>
         <div class="actions">
-          <button type="button" class="primary">water/cut</button>
-          <a class="btn primary" href="/pages/edit-plant.php">edit!</a>
-          <a class="btn primary" href="/pages/delete-plant.php">delete</a>
+          <form method="POST">
+            <input type="hidden" name="csrf_token" value="<?= h($_SESSION["csrf_token"]) ?>">
+            <input type="hidden" name="plant_id" value="<?= (int)$plant["plant_ID"] ?>">
+            <button type="submit" class="primary">water/cut</button>
+          </form>
+          <a class="btn primary" href="/pages/edit-plant.php?id=<?= (int)$plant["plant_ID"] ?>">edit!</a>
+          <form method="POST" action="/pages/delete-plant.php" onsubmit="return confirm('Delete this plant?')">
+            <input type="hidden" name="csrf_token" value="<?= h($_SESSION["csrf_token"]) ?>">
+            <input type="hidden" name="plant_id" value="<?= (int)$plant["plant_ID"] ?>">
+            <button type="submit" class="danger">delete</button>
+          </form>
         </div>
       </div>
-      <div class="frame">
-        <!-- <img src="/assets/pot-leafy.png" alt="Plant pot"> -->
-      </div>
+      <div class="frame"></div>
     </div>
   </main>
 </body>

@@ -1,5 +1,5 @@
 <?php
-
+/*
 session_start();
 
 // Verify that the logout request is valid
@@ -37,5 +37,19 @@ if (ini_get("session.use_cookies")) {
 session_destroy();
 
 // Return to the login page
+header("Location: /auth/login.php");
+exit;
+*/
+
+session_start();
+
+if ($_SERVER["REQUEST_METHOD"] === "POST"
+    && hash_equals($_SESSION["csrf_token"] ?? "", $_POST["csrf_token"] ?? "")) {
+    $_SESSION = [];
+    $p = session_get_cookie_params();
+    setcookie(session_name(), "", time() - 42000, $p["path"], $p["domain"], $p["secure"], $p["httponly"]);
+    session_destroy();
+}
+
 header("Location: /auth/login.php");
 exit;

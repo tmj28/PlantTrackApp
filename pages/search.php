@@ -1,8 +1,36 @@
 <?php
 require_once __DIR__ . "/../auth/auth.php";
 require_once __DIR__ . "/../config/db.php";
-?>
 
+$q        = trim($_GET["q"] ?? "");
+$species  = filter_var($_GET["species"] ?? "", FILTER_VALIDATE_INT);
+$type     = $_GET["type"] ?? "";
+$diff     = filter_var($_GET["difficulty"] ?? "", FILTER_VALIDATE_INT);
+$location = trim($_GET["location"] ?? "");
+$days     = filter_var($_GET["days"] ?? "", FILTER_VALIDATE_INT);
+
+$sql = "SELECT p.plant_ID, p.plant_name, p.type, p.location_acquired, ps.scientific_name, ci.care_difficulty,
+               DATEDIFF(DATE_ADD((SELECT MAX(m.maintenance_date) FROM maintenance m WHERE m.plant_ID = p.plant_ID),
+                                 INTERVAL p.frequency DAY), CURDATE()) AS days_left
+        FROM plant AS p
+        JOIN plant_species AS ps ON p.species_ID = ps.plant_species_id
+        LEFT JOIN care_info AS ci ON ci.species_ID = ps.plant_species_id
+        WHERE p.user_ID = ?";
+$args = [$user_id];
+
+if ($q !== "")                                        { $sql .= " AND p.plant_name LIKE ?";        $args[] = "%$q%"; }
+if ($species)                                         { $sql .= " AND p.species_ID = ?";           $args[] = $species; }
+if (in_array($type, ["Water", "Prune", "Both"], true)){ $sql .= " AND p.type = ?";                 $args[] = $type; }
+if ($diff)                                            { $sql .= " AND ci.care_difficulty = ?";     $args[] = $diff; }
+if ($location !== "")                                 { $sql .= " AND p.location_acquired LIKE ?"; $args[] = "%$location%"; }
+if ($days !== false && $_GET["days"] !== "")          { $sql .= " HAVING days_left <= ?";          $args[] = $days; }
+
+$stmt = $pdo->prepare($sql . " ORDER BY p.plant_name");
+$stmt->execute($args);
+$plants = $stmt->fetchAll();
+
+$species_list = $pdo->query("SELECT plant_species_id, scientific_name FROM plant_species ORDER BY scientific_name")->fetchAll();
+?>
 <!doctype html>
 <html lang="en">
 <head>
@@ -11,61 +39,64 @@ require_once __DIR__ . "/../config/db.php";
   <title>search! · FloraDB</title>
   <link rel="stylesheet" href="/assets/css/style.css">
   <style>
-    body{
-      background:#27392f url("/assets/background.png") center/cover fixed no-repeat;
-    }
+    body{ background:#27392f url("/assets/background.png") center/cover fixed no-repeat; }
     .note::before,.note::after{display:none}
-    .note{
-      background:url("/assets/search%20and%20notes.png") center/100% 100% no-repeat;
-      border:0;
-      padding:2.5rem 2rem 2rem;
-      image-rendering:pixelated;
-    }
+    .note{ background:url("/assets/search%20and%20notes.png") center/100% 100% no-repeat; border:0; padding:2.5rem 2rem 2rem; image-rendering:pixelated; }
   </style>
 </head>
 <body>
   <header class="bar">
     <a class="pill" href="/index.php">my plants!</a>
-    <span class="pill"><span class="dot"></span>user</span>
+    <span class="pill"><span class="dot"></span><?= h($username) ?></span>
   </header>
   <main>
     <h1>search!</h1>
-    <div class="toolbar">
-      <input type="search" placeholder="search" aria-label="search plants">
-    </div>
-    <details class="filters">
-      <summary>filter by</summary>
-      <div class="filter-grid">
-        <label>species<select><option value="">any</option></select></label>
-        <label>type
-          <select>
-            <option value="">any</option>
-            <option>Water</option>
-            <option>Prune</option>
-            <option>Both</option>
-          </select>
-        </label>
-        <label>difficulty
-          <select>
-            <option value="">any</option>
-            <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
-          </select>
-        </label>
-        <label>location<input type="text"></label>
-        <label>days left (up to)<input type="number"></label>
+    <form method="GET">
+      <div class="toolbar">
+        <input type="search" name="q" placeholder="search" aria-label="search plants" value="<?= h($q) ?>">
+        <button type="submit" class="primary">search</button>
       </div>
-    </details>
+      <details class="filters" <?= ($species || $type || $diff || $location !== "" || ($_GET["days"] ?? "") !== "") ? "open" : "" ?>>
+        <summary>filter by</summary>
+        <div class="filter-grid">
+          <label>species
+            <select name="species"><option value="">any</option>
+              <?php foreach ($species_list as $s): ?>
+                <option value="<?= (int)$s["plant_species_id"] ?>" <?= $species == $s["plant_species_id"] ? "selected" : "" ?>><?= h($s["scientific_name"]) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </label>
+          <label>type
+            <select name="type"><option value="">any</option>
+              <?php foreach (["Water", "Prune", "Both"] as $t): ?><option <?= $type === $t ? "selected" : "" ?>><?= $t ?></option><?php endforeach; ?>
+            </select>
+          </label>
+          <label>difficulty
+            <select name="difficulty"><option value="">any</option>
+              <?php for ($i = 1; $i <= 5; $i++): ?><option <?= $diff === $i ? "selected" : "" ?>><?= $i ?></option><?php endfor; ?>
+            </select>
+          </label>
+          <label>location<input type="text" name="location" value="<?= h($location) ?>"></label>
+          <label>days left (up to)<input type="number" name="days" value="<?= h($_GET["days"] ?? "") ?>"></label>
+        </div>
+      </details>
+    </form>
     <section class="note">
       <div class="tablewrap">
         <table>
-          <thead>
-            <tr><th>name</th><th>species</th><th>type</th><th>difficulty</th><th>location</th><th>days</th></tr>
-          </thead>
+          <thead><tr><th>name</th><th>species</th><th>type</th><th>difficulty</th><th>location</th><th>days</th></tr></thead>
           <tbody>
+            <?php if (!$plants): ?><tr><td colspan="6">No plants match.</td></tr><?php endif; ?>
+            <?php foreach ($plants as $p): ?>
             <tr>
-              <td><a href="/pages/plant-info.php">name1</a></td>
-              <td>species1</td><td>type1</td><td>diff1</td><td>loc1</td><td>10</td>
+              <td><a href="/pages/plant-info.php?id=<?= (int)$p["plant_ID"] ?>"><?= h($p["plant_name"]) ?></a></td>
+              <td><?= h($p["scientific_name"]) ?></td>
+              <td><?= h($p["type"]) ?></td>
+              <td><?= h($p["care_difficulty"] ?? "—") ?></td>
+              <td><?= h($p["location_acquired"]) ?></td>
+              <td><?= $p["days_left"] === null ? "—" : (int)$p["days_left"] ?></td>
             </tr>
+            <?php endforeach; ?>
           </tbody>
         </table>
       </div>

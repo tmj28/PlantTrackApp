@@ -1,8 +1,61 @@
 <?php
 require_once __DIR__ . "/../auth/auth.php";
 require_once __DIR__ . "/../config/db.php";
-?>
 
+$error = "";
+$species = $pdo->query(
+    "SELECT plant_species_id, scientific_name FROM plant_species ORDER BY scientific_name"
+)->fetchAll();
+$valid_species = array_column($species, "plant_species_id");
+
+$list = $pdo->prepare("SELECT plant_ID, plant_name FROM plant WHERE user_ID = ? ORDER BY plant_name");
+$list->execute([$user_id]);
+$all = $list->fetchAll();
+
+$plant_id = filter_var($_POST["plant_id"] ?? $_GET["id"] ?? "", FILTER_VALIDATE_INT);
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    verify_csrf();
+
+    $name       = trim($_POST["name"] ?? "");
+    $species_id = filter_var($_POST["species"] ?? "", FILTER_VALIDATE_INT);
+    $type       = $_POST["type"] ?? "";
+    $location   = trim($_POST["location"] ?? "");
+    $frequency  = filter_var($_POST["frequency"] ?? "", FILTER_VALIDATE_INT, ["options" => ["min_range" => 1]]);
+    $notes      = trim($_POST["notes"] ?? "");
+
+    if ($name === "" || strlen($name) > 100)                    $error = "Please enter a name.";
+    elseif (!in_array($species_id, $valid_species))             $error = "Please choose a species.";
+    elseif (!in_array($type, ["Water", "Prune", "Both"], true)) $error = "Please choose a type.";
+    elseif ($frequency === false)                               $error = "Frequency must be 1 or more days.";
+    else {
+        $stmt = $pdo->prepare(
+            "UPDATE plant SET plant_name=?, location_acquired=?, notes=?, frequency=?, type=?, species_ID=?
+             WHERE plant_ID=? AND user_ID=?"
+        );
+        $stmt->execute([$name, $location, $notes, $frequency, $type, $species_id, $plant_id, $user_id]);
+        if ($stmt->rowCount() === 0) {
+            // either nothing changed, or this plant isn't theirs; confirm which
+            $own = $pdo->prepare("SELECT 1 FROM plant WHERE plant_ID = ? AND user_ID = ?");
+            $own->execute([$plant_id, $user_id]);
+            if (!$own->fetch()) { http_response_code(404); exit("Plant not found."); }
+        }
+        header("Location: /pages/plant-info.php?id=" . (int)$plant_id);
+        exit;
+    }
+}
+
+$plant = null;
+if ($plant_id) {
+    $stmt = $pdo->prepare(
+        "SELECT plant_ID, plant_name, location_acquired, notes, frequency, type, species_ID
+         FROM plant WHERE plant_ID = ? AND user_ID = ?"
+    );
+    $stmt->execute([$plant_id, $user_id]);
+    $plant = $stmt->fetch();
+    if (!$plant) { http_response_code(404); exit("Plant not found."); }
+}
+?>
 <!doctype html>
 <html lang="en">
 <head>
@@ -11,47 +64,57 @@ require_once __DIR__ . "/../config/db.php";
   <title>edit a plant! · FloraDB</title>
   <link rel="stylesheet" href="/assets/css/style.css">
   <style>
-    body{
-      background:#27392f url("/assets/background.png") center/cover fixed no-repeat;
-    }
-    .frame{
-      background:url("/assets/add%20a%20plant%20display%20background.png") center/100% 100% no-repeat;
-      border:0;
-      image-rendering:pixelated;
-    }
+    body{ background:#27392f url("/assets/background.png") center/cover fixed no-repeat; }
+    .frame{ background:url("/assets/add%20a%20plant%20display%20background.png") center/100% 100% no-repeat; border:0; image-rendering:pixelated; }
+    .error{ color:#ffb4ab; font-weight:700; text-align:center; }
   </style>
 </head>
 <body>
   <header class="bar">
     <a class="pill" href="/index.php">my plants!</a>
-    <span class="pill"><span class="dot"></span>user</span>
+    <span class="pill"><span class="dot"></span><?= h($username) ?></span>
   </header>
   <main>
     <h1>edit a plant!</h1>
+    <?php if ($error): ?><p class="error"><?= h($error) ?></p><?php endif; ?>
     <div class="scene">
-      <form class="stack">
-        <label>name:
-          <select name="plant"><option value="">select a plant…</option></select>
-        </label>
-        <label>species:
-          <select name="species"><option value="">choose a species…</option></select>
-        </label>
-        <label>type:
-          <select name="type">
-            <option>Water</option>
-            <option>Prune</option>
-            <option>Both</option>
+      <div>
+        <label style="margin-bottom:.7rem">name:
+          <select onchange="if(this.value) location.href='/pages/edit-plant.php?id='+this.value">
+            <option value="">select a plant…</option>
+            <?php foreach ($all as $a): ?>
+              <option value="<?= (int)$a["plant_ID"] ?>" <?= $plant_id == $a["plant_ID"] ? "selected" : "" ?>><?= h($a["plant_name"]) ?></option>
+            <?php endforeach; ?>
           </select>
         </label>
-        <label>care difficulty:<input type="text" name="difficulty"></label>
-        <label>location acquired:<input type="text" name="location"></label>
-        <label>how often should it be cut/watered (days):<input type="number" min="1" name="frequency"></label>
-        <label>notes:<textarea name="notes"></textarea></label>
-        <div class="actions"><button type="button" class="primary">edit your plant!</button></div>
-      </form>
-      <div class="frame">
-        <!-- <img src="/assets/pot-sprout.png" alt="Plant pot"> -->
+
+        <?php if ($plant): ?>
+        <form class="stack" method="POST">
+          <input type="hidden" name="csrf_token" value="<?= h($_SESSION["csrf_token"]) ?>">
+          <input type="hidden" name="plant_id" value="<?= (int)$plant["plant_ID"] ?>">
+          <label>new name:<input type="text" name="name" maxlength="100" required value="<?= h($plant["plant_name"]) ?>"></label>
+          <label>species:
+            <select name="species" required>
+              <?php foreach ($species as $s): ?>
+                <option value="<?= (int)$s["plant_species_id"] ?>" <?= $plant["species_ID"] == $s["plant_species_id"] ? "selected" : "" ?>><?= h($s["scientific_name"]) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </label>
+          <label>type:
+            <select name="type">
+              <?php foreach (["Water", "Prune", "Both"] as $t): ?>
+                <option <?= $plant["type"] === $t ? "selected" : "" ?>><?= $t ?></option>
+              <?php endforeach; ?>
+            </select>
+          </label>
+          <label>location acquired:<input type="text" name="location" maxlength="255" value="<?= h($plant["location_acquired"]) ?>"></label>
+          <label>how often (days):<input type="number" min="1" name="frequency" required value="<?= (int)$plant["frequency"] ?>"></label>
+          <label>notes:<textarea name="notes"><?= h($plant["notes"]) ?></textarea></label>
+          <div class="actions"><button type="submit" class="primary">edit your plant!</button></div>
+        </form>
+        <?php endif; ?>
       </div>
+      <div class="frame"></div>
     </div>
   </main>
 </body>
