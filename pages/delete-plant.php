@@ -5,10 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>delete a plant! · FloraDB</title>
   <link rel="stylesheet" href="/assets/css/style.css">
+  <style>
+    body{
+      background:#27392f url("/assets/background.png") center/cover fixed no-repeat;
+    }
+    /* table board. If your art does NOT include the pins, delete the next rule. */
+    .note::before,.note::after{display:none}
+    .note{
+      background:url("/assets/search%20and%20notes.png") center/100% 100% no-repeat;
+      border:0;
+      padding:2.5rem 2rem 2rem;
+      image-rendering:pixelated;
+    }
+  </style>
 </head>
 <body>
   <header class="bar">
-    <a class="pill" href="index.php">my plants!</a>
+    <a class="pill" href="/index.php">my plants!</a>
     <span class="pill"><span class="dot"></span>user</span>
   </header>
   <main>

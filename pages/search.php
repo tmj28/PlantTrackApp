@@ -5,10 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>search! · FloraDB</title>
   <link rel="stylesheet" href="/assets/css/style.css">
+  <style>
+    body{
+      background:#27392f url("/assets/background.png") center/cover fixed no-repeat;
+    }
+    .note::before,.note::after{display:none}
+    .note{
+      background:url("/assets/search%20and%20notes.png") center/100% 100% no-repeat;
+      border:0;
+      padding:2.5rem 2rem 2rem;
+      image-rendering:pixelated;
+    }
+  </style>
 </head>
 <body>
   <header class="bar">
-    <a class="pill" href="index.php">my plants!</a>
+    <a class="pill" href="/index.php">my plants!</a>
     <span class="pill"><span class="dot"></span>user</span>
   </header>
   <main>
@@ -46,7 +58,7 @@
           </thead>
           <tbody>
             <tr>
-              <td><a href="plant-info.php">name1</a></td>
+              <td><a href="/pages/plant-info.php">name1</a></td>
               <td>species1</td><td>type1</td><td>diff1</td><td>loc1</td><td>10</td>
             </tr>
           </tbody>

@@ -5,6 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>add a plant! · FloraDB</title>
   <link rel="stylesheet" href="/assets/css/style.css">
+  <style>
+    /* page background */
+    body{
+      background:#27392f url("/assets/background.png") center/cover fixed no-repeat;
+    }
+    /* plant display frame (swap in the real plant <img> inside it later) */
+    .frame{
+      background:url("/assets/add%20a%20plant%20display%20background.png") center/100% 100% no-repeat;
+      border:0;
+      image-rendering:pixelated;
+    }
+  </style>
 </head>
 <body>
   <header class="bar">
@@ -33,7 +45,7 @@
         <div class="actions"><button type="button" class="primary">add your plant!</button></div>
       </form>
       <div class="frame">
-        <!-- <img src="images/pot-happy.png" alt="Plant pot"> -->
+        <!-- <img src="/assets/pot-happy.png" alt="Plant pot"> -->
       </div>
     </div>
   </main>

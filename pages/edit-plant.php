@@ -5,10 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>edit a plant! · FloraDB</title>
   <link rel="stylesheet" href="/assets/css/style.css">
+  <style>
+    body{
+      background:#27392f url("/assets/background.png") center/cover fixed no-repeat;
+    }
+    .frame{
+      background:url("/assets/add%20a%20plant%20display%20background.png") center/100% 100% no-repeat;
+      border:0;
+      image-rendering:pixelated;
+    }
+  </style>
 </head>
 <body>
   <header class="bar">
-    <a class="pill" href="index.php">my plants!</a>
+    <a class="pill" href="/index.php">my plants!</a>
     <span class="pill"><span class="dot"></span>user</span>
   </header>
   <main>
@@ -35,7 +45,7 @@
         <div class="actions"><button type="button" class="primary">edit your plant!</button></div>
       </form>
       <div class="frame">
-        <!-- <img src="images/pot-sprout.png" alt="Plant pot"> -->
+        <!-- <img src="/assets/pot-sprout.png" alt="Plant pot"> -->
       </div>
     </div>
   </main>
