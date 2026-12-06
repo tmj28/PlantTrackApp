@@ -1,6 +1,9 @@
 <?php
 require_once __DIR__ . "/../auth/auth.php";
 require_once __DIR__ . "/../config/db.php";
+require_once __DIR__ . "/../includes/shelf.php";
+
+$plants = fetch_shelf_plants($pdo, $user_id);
 ?>
 <!doctype html>
 <html lang="en">
@@ -11,8 +14,9 @@ require_once __DIR__ . "/../config/db.php";
   <link rel="stylesheet" href="/assets/css/style.css">
   <style>
     body{ background:#27392f url("/assets/background.png") center/cover fixed no-repeat; }
-    .frame{ background:url("/assets/plant%20shelf.png") center/contain no-repeat; border:0; image-rendering:pixelated; }
     .bar form{ margin:0; }
+    @media(min-width:801px){ .scene{ grid-template-columns:320px minmax(0,1fr); } }
+<?= shelf_css() ?>
   </style>
 </head>
 <body>
@@ -20,6 +24,7 @@ require_once __DIR__ . "/../config/db.php";
     <div style="display:flex; gap:10px;">
       <a class="pill" href="/index.php">dashboard</a>
       <a class="pill" href="/pages/my-plants.php">my plants!</a>
+      <a class="pill" href="/pages/notes.php">notes</a>
     </div>
     <div style="display:flex; gap:10px; align-items:center;">
       <span class="pill"><span class="dot"></span><?= h($username) ?></span>
@@ -38,7 +43,7 @@ require_once __DIR__ . "/../config/db.php";
         <a href="/pages/delete-plant.php"><span class="dot"></span>delete a plant</a>
         <a href="/pages/search.php"><span class="dot"></span>search plants</a>
       </nav>
-      <div class="frame"></div>
+      <div><?php render_shelf($plants); ?></div>
     </div>
   </main>
 </body>
