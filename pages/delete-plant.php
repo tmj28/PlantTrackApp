@@ -59,7 +59,10 @@ $plants = $stmt->fetchAll();
 </head>
 <body>
   <header class="bar">
-    <a class="pill" href="/index.php">my plants!</a>
+    <div style="display:flex; gap:10px;">
+      <a class="pill" href="/index.php">dashboard</a>
+      <a class="pill" href="/pages/my-plants.php">my plants!</a>
+    </div>
     <span class="pill"><span class="dot"></span><?= h($username) ?></span>
   </header>
   <main>

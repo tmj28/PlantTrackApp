@@ -8,22 +8,40 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     verify_csrf();
 
     // Only log care on a plant the logged-in user owns
-    $own = $pdo->prepare("SELECT 1 FROM plant WHERE plant_ID = ? AND user_ID = ?");
+    $own = $pdo->prepare("SELECT frequency FROM plant WHERE plant_ID = ? AND user_ID = ?");
     $own->execute([$plant_id, $user_id]);
-    if ($own->fetch()) {
-        $pdo->prepare("INSERT INTO maintenance (maintenance_date, plant_ID) VALUES (CURDATE(), ?)")
-            ->execute([$plant_id]);
+    $row = $own->fetch();
+
+    if ($row) {
+        $pdo->beginTransaction();
+        try {
+            $pdo->prepare("INSERT INTO maintenance (maintenance_date, plant_ID) VALUES (CURDATE(), ?)")
+                ->execute([$plant_id]);
+            $pdo->prepare(
+                "UPDATE reminder SET due_date = DATE_ADD(CURDATE(), INTERVAL ? DAY)
+                 WHERE plant_ID = ? AND reminder_info LIKE 'Upcoming %'"
+            )->execute([(int)$row["frequency"], $plant_id]);
+            $pdo->commit();
+        } catch (PDOException $e) {
+            $pdo->rollBack();
+            error_log($e->getMessage());
+        }
     }
     header("Location: /pages/plant-info.php?id=" . (int)$plant_id);
     exit;
 }
 
+$days_expr = "COALESCE(
+    DATEDIFF(DATE_ADD((SELECT MAX(m.maintenance_date) FROM maintenance m WHERE m.plant_ID = p.plant_ID),
+                      INTERVAL p.frequency DAY), CURDATE()),
+    DATEDIFF((SELECT MIN(r.due_date) FROM reminder r WHERE r.plant_ID = p.plant_ID), CURDATE())
+)";
+
 $stmt = $pdo->prepare(
-    "SELECT p.plant_ID, p.plant_name, p.location_acquired, p.notes, p.frequency, p.type,
-            ps.scientific_name, ci.care_difficulty,
+    "SELECT p.plant_ID, p.plant_name, p.location_acquired, p.notes, p.frequency, p.type, p.care_difficulty,
+            ps.scientific_name, ci.recommended_frequency,
             (SELECT MAX(m.maintenance_date) FROM maintenance m WHERE m.plant_ID = p.plant_ID) AS last_care,
-            DATEDIFF(DATE_ADD((SELECT MAX(m.maintenance_date) FROM maintenance m WHERE m.plant_ID = p.plant_ID),
-                              INTERVAL p.frequency DAY), CURDATE()) AS days_left
+            $days_expr AS days_left
      FROM plant AS p
      JOIN plant_species AS ps ON p.species_ID = ps.plant_species_id
      LEFT JOIN care_info AS ci ON ci.species_ID = ps.plant_species_id
@@ -54,7 +72,10 @@ if (!$plant) {
 </head>
 <body>
   <header class="bar">
-    <a class="pill" href="/index.php">my plants!</a>
+    <div style="display:flex; gap:10px;">
+      <a class="pill" href="/index.php">dashboard</a>
+      <a class="pill" href="/pages/my-plants.php">my plants!</a>
+    </div>
     <span class="pill"><span class="dot"></span><?= h($username) ?></span>
   </header>
   <main>
@@ -66,9 +87,10 @@ if (!$plant) {
             <dt>name:</dt><dd><?= h($plant["plant_name"]) ?></dd>
             <dt>species:</dt><dd><?= h($plant["scientific_name"]) ?></dd>
             <dt>type:</dt><dd><?= h($plant["type"]) ?></dd>
-            <dt>care difficulty:</dt><dd><?= h($plant["care_difficulty"] ?? "—") ?></dd>
+            <dt>care difficulty:</dt><dd><?= h($plant["care_difficulty"] ?? "—") ?> / 5</dd>
             <dt>location acquired:</dt><dd><?= h($plant["location_acquired"]) ?></dd>
             <dt>how often should it be cut/watered:</dt><dd>every <?= (int)$plant["frequency"] ?> days</dd>
+            <dt>species recommends:</dt><dd><?= $plant["recommended_frequency"] === null ? "—" : "every " . (int)$plant["recommended_frequency"] . " days" ?></dd>
             <dt>last cared for:</dt><dd><?= h($plant["last_care"] ?? "never") ?></dd>
             <dt>days left:</dt><dd><?= $plant["days_left"] === null ? "—" : (int)$plant["days_left"] ?></dd>
             <dt>notes:</dt><dd><?= nl2br(h($plant["notes"])) ?></dd>

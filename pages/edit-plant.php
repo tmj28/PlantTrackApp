@@ -7,6 +7,7 @@ $species = $pdo->query(
     "SELECT plant_species_id, scientific_name FROM plant_species ORDER BY scientific_name"
 )->fetchAll();
 $valid_species = array_column($species, "plant_species_id");
+$levels = [1 => "1 – very easy", 2 => "2 – easy", 3 => "3 – moderate", 4 => "4 – hard", 5 => "5 – very hard"];
 
 $list = $pdo->prepare("SELECT plant_ID, plant_name FROM plant WHERE user_ID = ? ORDER BY plant_name");
 $list->execute([$user_id]);
@@ -20,6 +21,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $name       = trim($_POST["name"] ?? "");
     $species_id = filter_var($_POST["species"] ?? "", FILTER_VALIDATE_INT);
     $type       = $_POST["type"] ?? "";
+    $difficulty = filter_var($_POST["difficulty"] ?? "", FILTER_VALIDATE_INT, ["options" => ["min_range" => 1, "max_range" => 5]]);
     $location   = trim($_POST["location"] ?? "");
     $frequency  = filter_var($_POST["frequency"] ?? "", FILTER_VALIDATE_INT, ["options" => ["min_range" => 1]]);
     $notes      = trim($_POST["notes"] ?? "");
@@ -27,15 +29,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if ($name === "" || strlen($name) > 100)                    $error = "Please enter a name.";
     elseif (!in_array($species_id, $valid_species))             $error = "Please choose a species.";
     elseif (!in_array($type, ["Water", "Prune", "Both"], true)) $error = "Please choose a type.";
+    elseif ($difficulty === false)                              $error = "Please choose a care difficulty from 1 to 5.";
     elseif ($frequency === false)                               $error = "Frequency must be 1 or more days.";
     else {
         $stmt = $pdo->prepare(
-            "UPDATE plant SET plant_name=?, location_acquired=?, notes=?, frequency=?, type=?, species_ID=?
+            "UPDATE plant SET plant_name=?, location_acquired=?, notes=?, frequency=?, care_difficulty=?, type=?, species_ID=?
              WHERE plant_ID=? AND user_ID=?"
         );
-        $stmt->execute([$name, $location, $notes, $frequency, $type, $species_id, $plant_id, $user_id]);
+        $stmt->execute([$name, $location, $notes, $frequency, $difficulty, $type, $species_id, $plant_id, $user_id]);
         if ($stmt->rowCount() === 0) {
-            // either nothing changed, or this plant isn't theirs; confirm which
+            // nothing changed, or this plant isn't theirs; confirm which
             $own = $pdo->prepare("SELECT 1 FROM plant WHERE plant_ID = ? AND user_ID = ?");
             $own->execute([$plant_id, $user_id]);
             if (!$own->fetch()) { http_response_code(404); exit("Plant not found."); }
@@ -48,7 +51,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 $plant = null;
 if ($plant_id) {
     $stmt = $pdo->prepare(
-        "SELECT plant_ID, plant_name, location_acquired, notes, frequency, type, species_ID
+        "SELECT plant_ID, plant_name, location_acquired, notes, frequency, care_difficulty, type, species_ID
          FROM plant WHERE plant_ID = ? AND user_ID = ?"
     );
     $stmt->execute([$plant_id, $user_id]);
@@ -71,7 +74,10 @@ if ($plant_id) {
 </head>
 <body>
   <header class="bar">
-    <a class="pill" href="/index.php">my plants!</a>
+    <div style="display:flex; gap:10px;">
+      <a class="pill" href="/index.php">dashboard</a>
+      <a class="pill" href="/pages/my-plants.php">my plants!</a>
+    </div>
     <span class="pill"><span class="dot"></span><?= h($username) ?></span>
   </header>
   <main>
@@ -104,6 +110,14 @@ if ($plant_id) {
             <select name="type">
               <?php foreach (["Water", "Prune", "Both"] as $t): ?>
                 <option <?= $plant["type"] === $t ? "selected" : "" ?>><?= $t ?></option>
+              <?php endforeach; ?>
+            </select>
+          </label>
+          <label>care difficulty:
+            <select name="difficulty" required>
+              <option value="">choose 1–5…</option>
+              <?php foreach ($levels as $n => $label): ?>
+                <option value="<?= $n ?>" <?= (int)$plant["care_difficulty"] === $n ? "selected" : "" ?>><?= h($label) ?></option>
               <?php endforeach; ?>
             </select>
           </label>

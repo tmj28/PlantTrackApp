@@ -2,28 +2,34 @@
 require_once __DIR__ . "/../auth/auth.php";
 require_once __DIR__ . "/../config/db.php";
 
-$q        = trim($_GET["q"] ?? "");
-$species  = filter_var($_GET["species"] ?? "", FILTER_VALIDATE_INT);
-$type     = $_GET["type"] ?? "";
-$diff     = filter_var($_GET["difficulty"] ?? "", FILTER_VALIDATE_INT);
-$location = trim($_GET["location"] ?? "");
-$days     = filter_var($_GET["days"] ?? "", FILTER_VALIDATE_INT);
+// Days until next care: based on the last water/cut if there is one, otherwise the next reminder date
+$days_expr = "COALESCE(
+    DATEDIFF(DATE_ADD((SELECT MAX(m.maintenance_date) FROM maintenance m WHERE m.plant_ID = p.plant_ID),
+                      INTERVAL p.frequency DAY), CURDATE()),
+    DATEDIFF((SELECT MIN(r.due_date) FROM reminder r WHERE r.plant_ID = p.plant_ID), CURDATE())
+)";
 
-$sql = "SELECT p.plant_ID, p.plant_name, p.type, p.location_acquired, ps.scientific_name, ci.care_difficulty,
-               DATEDIFF(DATE_ADD((SELECT MAX(m.maintenance_date) FROM maintenance m WHERE m.plant_ID = p.plant_ID),
-                                 INTERVAL p.frequency DAY), CURDATE()) AS days_left
+$q         = trim($_GET["q"] ?? "");
+$species   = filter_var($_GET["species"] ?? "", FILTER_VALIDATE_INT);
+$type      = $_GET["type"] ?? "";
+$diff      = filter_var($_GET["difficulty"] ?? "", FILTER_VALIDATE_INT);
+$location  = trim($_GET["location"] ?? "");
+$days_raw  = trim($_GET["days"] ?? "");
+$days      = $days_raw === "" ? null : filter_var($days_raw, FILTER_VALIDATE_INT);
+
+$sql = "SELECT p.plant_ID, p.plant_name, p.type, p.location_acquired, p.care_difficulty,
+               ps.scientific_name, $days_expr AS days_left
         FROM plant AS p
         JOIN plant_species AS ps ON p.species_ID = ps.plant_species_id
-        LEFT JOIN care_info AS ci ON ci.species_ID = ps.plant_species_id
         WHERE p.user_ID = ?";
 $args = [$user_id];
 
-if ($q !== "")                                        { $sql .= " AND p.plant_name LIKE ?";        $args[] = "%$q%"; }
-if ($species)                                         { $sql .= " AND p.species_ID = ?";           $args[] = $species; }
-if (in_array($type, ["Water", "Prune", "Both"], true)){ $sql .= " AND p.type = ?";                 $args[] = $type; }
-if ($diff)                                            { $sql .= " AND ci.care_difficulty = ?";     $args[] = $diff; }
-if ($location !== "")                                 { $sql .= " AND p.location_acquired LIKE ?"; $args[] = "%$location%"; }
-if ($days !== false && $_GET["days"] !== "")          { $sql .= " HAVING days_left <= ?";          $args[] = $days; }
+if ($q !== "")                                         { $sql .= " AND p.plant_name LIKE ?";        $args[] = "%$q%"; }
+if ($species)                                          { $sql .= " AND p.species_ID = ?";           $args[] = $species; }
+if (in_array($type, ["Water", "Prune", "Both"], true)) { $sql .= " AND p.type = ?";                 $args[] = $type; }
+if ($diff)                                             { $sql .= " AND p.care_difficulty = ?";      $args[] = $diff; }
+if ($location !== "")                                  { $sql .= " AND p.location_acquired LIKE ?"; $args[] = "%$location%"; }
+if ($days !== null && $days !== false)                 { $sql .= " AND ($days_expr) <= ?";          $args[] = $days; }
 
 $stmt = $pdo->prepare($sql . " ORDER BY p.plant_name");
 $stmt->execute($args);
@@ -46,7 +52,10 @@ $species_list = $pdo->query("SELECT plant_species_id, scientific_name FROM plant
 </head>
 <body>
   <header class="bar">
-    <a class="pill" href="/index.php">my plants!</a>
+    <div style="display:flex; gap:10px;">
+      <a class="pill" href="/index.php">dashboard</a>
+      <a class="pill" href="/pages/my-plants.php">my plants!</a>
+    </div>
     <span class="pill"><span class="dot"></span><?= h($username) ?></span>
   </header>
   <main>
@@ -56,7 +65,7 @@ $species_list = $pdo->query("SELECT plant_species_id, scientific_name FROM plant
         <input type="search" name="q" placeholder="search" aria-label="search plants" value="<?= h($q) ?>">
         <button type="submit" class="primary">search</button>
       </div>
-      <details class="filters" <?= ($species || $type || $diff || $location !== "" || ($_GET["days"] ?? "") !== "") ? "open" : "" ?>>
+      <details class="filters" <?= ($species || $type || $diff || $location !== "" || $days_raw !== "") ? "open" : "" ?>>
         <summary>filter by</summary>
         <div class="filter-grid">
           <label>species
@@ -77,7 +86,7 @@ $species_list = $pdo->query("SELECT plant_species_id, scientific_name FROM plant
             </select>
           </label>
           <label>location<input type="text" name="location" value="<?= h($location) ?>"></label>
-          <label>days left (up to)<input type="number" name="days" value="<?= h($_GET["days"] ?? "") ?>"></label>
+          <label>days left (up to)<input type="number" name="days" value="<?= h($days_raw) ?>"></label>
         </div>
       </details>
     </form>
