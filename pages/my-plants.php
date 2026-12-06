@@ -42,6 +42,9 @@ $plants = fetch_shelf_plants($pdo, $user_id);
         <a href="/pages/edit-plant.php"><span class="dot"></span>edit a plant</a>
         <a href="/pages/delete-plant.php"><span class="dot"></span>delete a plant</a>
         <a href="/pages/search.php"><span class="dot"></span>search plants</a>
+        <a href="/pages/add-note.php"><span class="dot"></span>add a note</a>
+        <a href="/pages/edit-note.php"><span class="dot"></span>edit a note</a>
+        <a href="/pages/view-note.php"><span class="dot"></span>view notes</a>
       </nav>
       <div><?php render_shelf($plants); ?></div>
     </div>
