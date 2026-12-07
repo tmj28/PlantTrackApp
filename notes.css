@@ -302,7 +302,7 @@ h1 {
 
 .add-note-actions {
     position: fixed;
-    top: 83%;
+    top: 86%;
     left: 50%;
     transform: translateX(-50%);
     display: flex;

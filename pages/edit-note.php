@@ -105,7 +105,7 @@ if ($selected_note) {
     <title>notes · FloraDB</title>
 
     <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/notes.css">
 </head>
 
 <body>
