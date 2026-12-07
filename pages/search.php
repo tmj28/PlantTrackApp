@@ -44,28 +44,23 @@ $species_list = $pdo->query("SELECT plant_species_id, scientific_name FROM plant
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>search! · FloraDB</title>
   <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="/assets/css/plants.css">
   <style>
     body{ background:#27392f url("/assets/background.png") center/cover fixed no-repeat; }
-    .note::before,.note::after{display:none}
-    .note{ background:url("/assets/search%20and%20notes.png") center/100% 100% no-repeat; border:0; padding:2.5rem 2rem 2rem; image-rendering:pixelated; }
+    /* Table board. Your notes CSS uses /assets/search-background.png; the original name was "search and notes.png".
+       Both are listed, so whichever file exists shows up. */
+    .board{ background-image:url("/assets/search-background.png"), url("/assets/search%20and%20notes.png"); }
   </style>
 </head>
 <body>
-    <header class="bar">
+  <header class="bar">
     <div style="display:flex; gap:10px;">
       <a class="pill" href="/index.php">dashboard</a>
       <a class="pill" href="/pages/my-plants.php">my plants!</a>
       <a class="pill" href="/pages/notes.php">notes</a>
     </div>
-    <div style="display:flex; gap:10px; align-items:center;">
-      <span class="pill"><span class="dot"></span><?= h($username) ?></span>
-      <form method="POST" action="/auth/logout.php">
-        <input type="hidden" name="csrf_token" value="<?= h($_SESSION["csrf_token"]) ?>">
-        <button type="submit" class="pill">logout</button>
-      </form>
-    </div>
+    <span class="pill"><span class="dot"></span><?= h($username) ?></span>
   </header>
-
   <main>
     <h1>search!</h1>
     <form method="GET">
@@ -98,7 +93,7 @@ $species_list = $pdo->query("SELECT plant_species_id, scientific_name FROM plant
         </div>
       </details>
     </form>
-    <section class="note">
+    <section class="board">
       <div class="tablewrap">
         <table>
           <thead><tr><th>name</th><th>species</th><th>type</th><th>difficulty</th><th>location</th><th>days</th></tr></thead>

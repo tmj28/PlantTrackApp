@@ -2,6 +2,7 @@
 require_once __DIR__ . "/../auth/auth.php";
 require_once __DIR__ . "/../config/db.php";
 require_once __DIR__ . "/../includes/reminders.php";
+require_once __DIR__ . "/../includes/shelf.php";
 
 $plant_id = filter_var($_GET["id"] ?? $_POST["plant_id"] ?? "", FILTER_VALIDATE_INT);
 
@@ -73,6 +74,7 @@ $nx = $pdo->prepare(
 );
 $nx->execute([$plant_id]);
 $next = $nx->fetch();
+$sprite = plant_status_sprite($pdo, (int)$plant["plant_ID"], $user_id);
 ?>
 <!doctype html>
 <html lang="en">
@@ -81,13 +83,11 @@ $next = $nx->fetch();
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= h($plant["plant_name"]) ?> info! · FloraDB</title>
   <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="/assets/css/plants.css">
   <style>
     body{ background:#27392f url("/assets/background.png") center/cover fixed no-repeat; }
-    .note::before,.note::after{display:none}
-    .note{ background:url("/assets/plant%20info%20background.png") center/100% 100% no-repeat; border:0; padding:2.5rem 2rem 2rem; image-rendering:pixelated; }
-    .frame{ background:url("/assets/add%20a%20plant%20display%20background.png") center/100% 100% no-repeat; border:0; image-rendering:pixelated; }
-    .actions form{ display:inline; }
-    .late{ color:#b3261e; font-weight:700; }
+    .board{ background-image:url("/assets/plant%20info%20background.png"); }
+    .frame{ background:url("/assets/add%20a%20plant%20display%20background.png") center/100% 100% no-repeat; }
   </style>
 </head>
 <body>
@@ -95,6 +95,7 @@ $next = $nx->fetch();
     <div style="display:flex; gap:10px;">
       <a class="pill" href="/index.php">dashboard</a>
       <a class="pill" href="/pages/my-plants.php">my plants!</a>
+      <a class="pill" href="/pages/notes.php">notes</a>
     </div>
     <span class="pill"><span class="dot"></span><?= h($username) ?></span>
   </header>
@@ -102,7 +103,7 @@ $next = $nx->fetch();
     <h1><?= h($plant["plant_name"]) ?> info!</h1>
     <div class="scene">
       <div>
-        <section class="note">
+        <section class="board">
           <dl>
             <dt>name:</dt><dd><?= h($plant["plant_name"]) ?></dd>
             <dt>common name:</dt><dd><?= h($plant["common_names"] ?? "—") ?></dd>
@@ -136,7 +137,7 @@ $next = $nx->fetch();
           </form>
         </div>
       </div>
-      <div class="frame"></div>
+      <div class="frame"><img src="<?= h($sprite) ?>" alt="<?= h($plant["plant_name"]) ?>"></div>
     </div>
   </main>
 </body>

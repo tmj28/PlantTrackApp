@@ -12,10 +12,9 @@ $plants = fetch_shelf_plants($pdo, $user_id);
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>my plants! · FloraDB</title>
   <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="/assets/css/plants.css">
   <style>
     body{ background:#27392f url("/assets/background.png") center/cover fixed no-repeat; }
-    .bar form{ margin:0; }
-    @media(min-width:801px){ .scene{ grid-template-columns:320px minmax(0,1fr); } }
 <?= shelf_css() ?>
   </style>
 </head>
@@ -36,7 +35,7 @@ $plants = fetch_shelf_plants($pdo, $user_id);
   </header>
   <main>
     <h1>my plants!</h1>
-    <div class="scene">
+    <div class="scene menu-left">
       <nav class="menu" aria-label="plant actions">
         <a href="/pages/add-plant.php"><span class="dot"></span>add a plant</a>
         <a href="/pages/edit-plant.php"><span class="dot"></span>edit a plant</a>
@@ -44,7 +43,7 @@ $plants = fetch_shelf_plants($pdo, $user_id);
         <a href="/pages/search.php"><span class="dot"></span>search plants</a>
         <a href="/pages/add-note.php"><span class="dot"></span>add a note</a>
         <a href="/pages/edit-note.php"><span class="dot"></span>edit a note</a>
-        <a href="/pages/view-note.php"><span class="dot"></span>view notes</a>
+        <a href="/pages/notes.php"><span class="dot"></span>view notes</a>
       </nav>
       <div><?php render_shelf($plants); ?></div>
     </div>

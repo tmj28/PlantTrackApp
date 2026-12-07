@@ -2,6 +2,7 @@
 require_once __DIR__ . "/../auth/auth.php";
 require_once __DIR__ . "/../config/db.php";
 require_once __DIR__ . "/../includes/reminders.php";
+require_once __DIR__ . "/../includes/shelf.php";
 
 $error = "";
 $species = $pdo->query(
@@ -78,6 +79,8 @@ if ($plant_id) {
     if (!$plant) { http_response_code(404); exit("Plant not found."); }
 }
 $current = $plant ? (int)$plant["species_ID"] : 0;
+// The picture follows the selected plant (its water/prune status picture); the blank pot until one is chosen
+$sprite = $plant ? plant_status_sprite($pdo, (int)$plant["plant_ID"], $user_id) : "/assets/pot.png";
 ?>
 <!doctype html>
 <html lang="en">
@@ -86,29 +89,22 @@ $current = $plant ? (int)$plant["species_ID"] : 0;
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>edit a plant! · FloraDB</title>
   <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="/assets/css/plants.css">
   <style>
     body{ background:#27392f url("/assets/background.png") center/cover fixed no-repeat; }
-    .frame{ background:url("/assets/add%20a%20plant%20display%20background.png") center/100% 100% no-repeat; border:0; image-rendering:pixelated; }
-    .error{ color:#ffb4ab; font-weight:700; text-align:center; }
-    .hint{ display:block; color:#fff; opacity:.8; font-weight:400; margin-top:.2rem; }
+    /* picture frame art (the plant / pot picture sits inside it) */
+    .frame{ background:url("/assets/add%20a%20plant%20display%20background.png") center/100% 100% no-repeat; }
   </style>
 </head>
 <body>
-    <header class="bar">
+  <header class="bar">
     <div style="display:flex; gap:10px;">
       <a class="pill" href="/index.php">dashboard</a>
       <a class="pill" href="/pages/my-plants.php">my plants!</a>
       <a class="pill" href="/pages/notes.php">notes</a>
     </div>
-    <div style="display:flex; gap:10px; align-items:center;">
-      <span class="pill"><span class="dot"></span><?= h($username) ?></span>
-      <form method="POST" action="/auth/logout.php">
-        <input type="hidden" name="csrf_token" value="<?= h($_SESSION["csrf_token"]) ?>">
-        <button type="submit" class="pill">logout</button>
-      </form>
-    </div>
+    <span class="pill"><span class="dot"></span><?= h($username) ?></span>
   </header>
-
   <main>
     <h1>edit a plant!</h1>
     <?php if ($error): ?><p class="error"><?= h($error) ?></p><?php endif; ?>
@@ -179,7 +175,7 @@ $current = $plant ? (int)$plant["species_ID"] : 0;
         </form>
         <?php endif; ?>
       </div>
-      <div class="frame"></div>
+      <div class="frame"><img src="<?= h($sprite) ?>" alt="<?= $plant ? h($plant["plant_name"]) : "Empty plant pot" ?>"></div>
     </div>
   </main>
   <script>

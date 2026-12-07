@@ -45,19 +45,18 @@ $plants = fetch_shelf_plants($pdo, $user_id);
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>dashboard · FloraDB</title>
   <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="/assets/css/plants.css">
   <style>
     body{ background:#27392f url("/assets/background.png") center/cover fixed no-repeat; }
     /* One board image holds both the reminders and the notes. If your art is two separate boards,
-       delete .boards' background line and give each .note its own image instead. */
-    .boards{ background:url("/assets/dashboard%20reminders%20and%20notes.png") center/100% 100% no-repeat; padding:1.5rem 1.2rem; image-rendering:pixelated; }
-    .boards .note{ background:none; border:0; padding:.6rem .4rem; margin-bottom:.6rem; }
-    .boards .note::before, .boards .note::after{ display:none; }
-    .note ul{ list-style:none; margin:0; padding:0; }
-    .note li{ padding:.3rem 0; border-bottom:1px solid #0002; }
-    .note li:last-child{ border:0; }
-    .late{ color:#b3261e; font-weight:700; }
-    .muted{ opacity:.7; }
-    .bar form{ margin:0; }
+       remove the background line below and give each .panel its own image instead. */
+    .boards{ background:url("/assets/dashboard%20reminders%20and%20notes.png") center/100% 100% no-repeat; padding:2rem 1.6rem; image-rendering:pixelated; color:var(--ink); }
+    .panel{ margin-bottom:1rem; }
+    .panel h2{ margin:.2rem 0 .6rem; font-size:1.05rem; }
+    .panel ul{ list-style:none; margin:0; padding:0; }
+    .panel li{ padding:.3rem 0; border-bottom:1px solid #0002; }
+    .panel li:last-child{ border:0; }
+    .panel a{ color:var(--ink); }
 <?= shelf_css() ?>
   </style>
 </head>
@@ -78,9 +77,9 @@ $plants = fetch_shelf_plants($pdo, $user_id);
   </header>
   <main>
     <h1>hi <?= h($username) ?> · <?= count($plants) ?> plant<?= count($plants) === 1 ? "" : "s" ?></h1>
-    <div class="scene">
+    <div class="scene halves">
       <div class="boards">
-        <section class="note">
+        <section class="panel">
           <h2>reminders!</h2>
           <?php if (!$reminders): ?><p class="muted">Nothing scheduled yet.</p><?php endif; ?>
           <ul>
@@ -96,7 +95,7 @@ $plants = fetch_shelf_plants($pdo, $user_id);
             <?php endforeach; ?>
           </ul>
         </section>
-        <section class="note">
+        <section class="panel">
           <h2>notes!</h2>
           <?php if (!$notes): ?><p class="muted">No notes yet. <a href="/pages/add-note.php">Write one!</a></p><?php endif; ?>
           <ul>
