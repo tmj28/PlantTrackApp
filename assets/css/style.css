@@ -25,7 +25,15 @@ a{color:inherit}
 .dot{width:14px;height:14px;border-radius:50%;background:#8da58f}
 :focus-visible{outline:3px solid #ffd54a;outline-offset:2px}
 main{max-width:1000px;margin:1.2rem auto 3rem;padding:0 1rem}
-h1{color:#fff;text-align:center;font-size:1.7rem;margin:.4rem 0 1.2rem}
+h1 {
+    text-align: center;
+    color: white;
+    text-shadow: 1px 2px 3px rgba(0, 0, 0, 0.7);
+    font-size: clamp(28px, 4vw, 60px);
+    margin-top: 14vh;
+}
+
+
 .scene{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:1.5rem;align-items:start}
 @media(max-width:800px){.scene{grid-template-columns:1fr}}
 .frame{background:var(--frame);border:6px solid var(--frame-edge);aspect-ratio:1/1;display:grid;place-items:center}

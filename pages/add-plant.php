@@ -55,6 +55,13 @@ $current = (int)($_POST["species"] ?? 0);
   <link rel="stylesheet" href="/assets/css/style.css">
   <style>
     body{ background:#27392f url("/assets/background.png") center/cover fixed no-repeat; }
+    h1 {
+    text-align: center;
+    color: white;
+    text-shadow: 1px 2px 3px rgba(0, 0, 0, 0.7);
+    font-size: clamp(28px, 4vw, 60px);
+    margin-top: 14vh;
+}
     .frame{ background:url("/assets/add%20a%20plant%20display%20background.png") center/100% 100% no-repeat; border:0; image-rendering:pixelated; }
     .error{ color:#ffb4ab; font-weight:700; text-align:center; }
     .hint{ display:block; color:#fff; opacity:.8; font-weight:400; margin-top:.2rem; }
@@ -65,6 +72,7 @@ $current = (int)($_POST["species"] ?? 0);
     <div style="display:flex; gap:10px;">
       <a class="pill" href="/index.php">dashboard</a>
       <a class="pill" href="/pages/my-plants.php">my plants!</a>
+      <a class="pill" href="/pages/notes.php">notes</a>
     </div>
     <span class="pill"><span class="dot"></span><?= h($username) ?></span>
   </header>
