@@ -58,13 +58,21 @@ $plants = $stmt->fetchAll();
   </style>
 </head>
 <body>
-  <header class="bar">
+    <header class="bar">
     <div style="display:flex; gap:10px;">
       <a class="pill" href="/index.php">dashboard</a>
       <a class="pill" href="/pages/my-plants.php">my plants!</a>
+      <a class="pill" href="/pages/notes.php">notes</a>
     </div>
-    <span class="pill"><span class="dot"></span><?= h($username) ?></span>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <span class="pill"><span class="dot"></span><?= h($username) ?></span>
+      <form method="POST" action="/auth/logout.php">
+        <input type="hidden" name="csrf_token" value="<?= h($_SESSION["csrf_token"]) ?>">
+        <button type="submit" class="pill">logout</button>
+      </form>
+    </div>
   </header>
+
   <main>
     <h1>delete a plant!</h1>
     <form method="GET" class="toolbar">
