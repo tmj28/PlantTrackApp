@@ -48,7 +48,7 @@ details.filters summary{ cursor:pointer; font-weight:700; }
 
 /* paper boards (search table, delete table, plant info, dashboard).
    NOTE: named "board", NOT "note", because style.css uses .note for the notes-list rows. */
-.board{ position:relative; padding:2.5rem 2rem 2rem; background-repeat:no-repeat; background-position:center; background-size:100% 100%; image-rendering:pixelated; color:var(--ink); }
+.board{ position:relative; padding:4rem 2rem 2rem; background-repeat:no-repeat; background-position:center; background-size:100% 100%; image-rendering:pixelated; color:var(--ink); }
 .tablewrap{ overflow-x:auto; max-height:420px; overflow-y:auto; }
 .board table{ width:100%; border-collapse:collapse; }
 .board th, .board td{ text-align:left; padding:.5rem; border-bottom:1px solid #0003; color:var(--ink); }

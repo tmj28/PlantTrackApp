@@ -176,7 +176,7 @@ $sprite = $plant ? plant_status_sprite($pdo, (int)$plant["plant_ID"], $user_id) 
             </div>
           </label>
           <label>location acquired:<input type="text" name="location" maxlength="255" value="<?= h($plant["location_acquired"]) ?>"></label>
-          <label>notes:<textarea name="notes"><?= h($plant["notes"]) ?></textarea></label>
+          <label>plant notes:<textarea name="notes"><?= h($plant["notes"]) ?></textarea></label>
           <div class="actions"><button type="submit" class="primary">edit your plant!</button></div>
         </form>
         <?php endif; ?>

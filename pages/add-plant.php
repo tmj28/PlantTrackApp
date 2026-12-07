@@ -129,7 +129,7 @@ $current = (int)($_POST["species"] ?? 0);
           </div>
         </label>
         <label>location acquired:<input type="text" name="location" maxlength="255" value="<?= h($_POST["location"] ?? "") ?>"></label>
-        <label>notes:<textarea name="notes"><?= h($_POST["notes"] ?? "") ?></textarea></label>
+        <label>plant notes:<textarea name="notes"><?= h($_POST["notes"] ?? "") ?></textarea></label>
         <div class="actions"><button type="submit" class="primary">add your plant!</button></div>
       </form>
       <div class="frame"><img src="/assets/pot.png" alt="Empty plant pot"></div>

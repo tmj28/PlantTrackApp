@@ -97,7 +97,13 @@ $sprite = plant_status_sprite($pdo, (int)$plant["plant_ID"], $user_id);
       <a class="pill" href="/pages/my-plants.php">my plants!</a>
       <a class="pill" href="/pages/notes.php">notes</a>
     </div>
-    <span class="pill"><span class="dot"></span><?= h($username) ?></span>
+    <div style="display:flex; gap:10px; align-items:center;">
+      <span class="pill"><span class="dot"></span><?= h($username) ?></span>
+      <form method="POST" action="/auth/logout.php">
+        <input type="hidden" name="csrf_token" value="<?= h($_SESSION["csrf_token"]) ?>">
+        <button type="submit" class="pill">logout</button>
+      </form>
+    </div>
   </header>
   <main>
     <h1><?= h($plant["plant_name"]) ?> info!</h1>
@@ -120,7 +126,7 @@ $sprite = plant_status_sprite($pdo, (int)$plant["plant_ID"], $user_id);
             <dt>days left:</dt><dd class="<?= $plant["days_left"] !== null && (int)$plant["days_left"] < 0 ? "late" : "" ?>"><?= $plant["days_left"] === null ? "—" : (int)$plant["days_left"] ?></dd>
             <?php if ($next && $next["water_ml"] !== null): ?><dt>next watering:</dt><dd><?= (int)$next["water_ml"] ?> ml</dd><?php endif; ?>
             <?php if ($next && $next["cuts"] !== null): ?><dt>next pruning:</dt><dd><?= (int)$next["cuts"] ?> cut(s)</dd><?php endif; ?>
-            <dt>notes:</dt><dd><?= nl2br(h($plant["notes"])) ?></dd>
+            <dt>plant notes:</dt><dd><?= nl2br(h($plant["notes"])) ?></dd>
           </dl>
         </section>
         <div class="actions">
