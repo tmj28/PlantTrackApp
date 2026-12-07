@@ -1,4 +1,3 @@
-
 <?php
 
 session_start();
@@ -8,7 +7,11 @@ if (!isset($_SESSION["user_id"])) {
     exit;
 }
 
-$user_id  = (int)$_SESSION["user_id"];
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+$user_id = (int)$_SESSION["user_id"];
 $username = $_SESSION["username"];
 
 if (empty($_SESSION["csrf_token"])) {
