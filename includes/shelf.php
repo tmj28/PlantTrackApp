@@ -13,13 +13,13 @@
 /* One row per shelf: [y%  (height of the surface the pots stand on),  x-left%,  x-right%]
    These are starting guesses. */
 const SHELF_ROWS = [
-    [31, 14, 86],    // top shelf
-    [60, 14, 86],    // middle shelf
-    [89, 14, 86],    // bottom shelf
+    [3, 14, 86],    // top shelf
+    [45, 14, 86],    // middle shelf
+    [86, 14, 86],    // bottom shelf
 ];
 const SHELF_PER_ROW     = 3;      // plants per shelf
 const SHELF_PLANT_WIDTH = 20;     // width of each plant, as a % of the shelf picture's width
-const SHELF_MAX_WIDTH   = 560;    // px: the shelf picture's maximum width on screen (same on every page)
+const SHELF_MAX_WIDTH   = 400;    // px: the shelf picture's maximum width on screen (same on every page)
 
 /* Days until the next care. Needs the plant table aliased as "p". */
 const DAYS_LEFT_SQL = "COALESCE(
@@ -68,7 +68,7 @@ function shelf_slots(): array {
 function shelf_css(): string {
     $w = SHELF_PLANT_WIDTH; $max = SHELF_MAX_WIDTH;
     return <<<CSS
-    .shelf{ position:relative; width:100%; max-width:{$max}px; margin:0 auto; }
+    .shelf{ position:relative; width:100%; max-width:{$max}px; margin:40px auto; left: 40px;}
     .shelf-bg{ display:block; width:100%; height:auto; image-rendering:pixelated; }
     .slot{ position:absolute; width:{$w}%; transform:translate(-50%,-100%); }
     .slot img{ display:block; width:100%; height:auto; image-rendering:pixelated; }

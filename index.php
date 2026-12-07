@@ -21,9 +21,9 @@ $stmt = $pdo->prepare(
      LEFT JOIN watering_reminder AS wr ON wr.reminder_ID = r.reminder_ID
      LEFT JOIN pruning_reminder  AS pr ON pr.reminder_ID = r.reminder_ID
      LEFT JOIN both_reminder     AS br ON br.reminder_ID = r.reminder_ID
-     WHERE p.user_ID = ?
+     WHERE p.user_ID = ? AND DATEDIFF(r.due_date, CURDATE()) <= 3
      ORDER BY r.due_date ASC
-     LIMIT 8"
+     LIMIT 5"
 );
 $stmt->execute([$user_id]);
 $reminders = $stmt->fetchAll();
@@ -50,7 +50,7 @@ $plants = fetch_shelf_plants($pdo, $user_id);
     body{ background:#27392f url("/assets/background.png") center/cover fixed no-repeat; }
     /* One board image holds both the reminders and the notes. If your art is two separate boards,
        remove the background line below and give each .panel its own image instead. */
-    .boards{ background:url("/assets/dashboard%20reminders%20and%20notes.png") center/100% 100% no-repeat; padding:2rem 1.6rem; image-rendering:pixelated; color:var(--ink); }
+    .boards{ background:url("/assets/dashboard%20reminders%20and%20notes.png") center/100% 100% no-repeat; padding:3.5rem 2rem; image-rendering:pixelated; color:var(--ink); }
     .panel{ margin-bottom:1rem; }
     .panel h2{ margin:.2rem 0 .6rem; font-size:1.05rem; }
     .panel ul{ list-style:none; margin:0; padding:0; }
